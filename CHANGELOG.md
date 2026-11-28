@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- Listing: link to Tagtrail (TODO tree) from the same author. No code changes.
+
 ## 0.2.0
 - Update existing docstrings when the signature changes: added, renamed and reordered arguments, refreshed types. Your text is never deleted; removed arguments are only dropped after you confirm. Lightbulb quick fix and Ctrl+Alt+U.
 - Class docstrings list `__init__` arguments; `@dataclass` fields become an Attributes section.

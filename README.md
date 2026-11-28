@@ -49,6 +49,10 @@ VS Code, Cursor, Windsurf, VSCodium and other editors that use the VS Code exten
 
 Korean UI is included (한국어 메뉴 지원).
 
+## Also from the same author
+
+**[Tagtrail – TODO Tree, FIXME Highlights & Export](https://marketplace.visualstudio.com/items?itemName=sukyo.tagtrail)** — every `TODO`, `FIXME` and `HACK` in your workspace in one tree, highlighted in the editor. Docstrings and TODOs: the two things that drift when code changes.
+
 ## License
 
 MIT
