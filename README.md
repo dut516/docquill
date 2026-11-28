@@ -53,6 +53,8 @@ Korean UI is included (한국어 메뉴 지원).
 
 **[Tagtrail – TODO Tree, FIXME Highlights & Export](https://marketplace.visualstudio.com/items?itemName=sukyo.tagtrail)** — every `TODO`, `FIXME` and `HACK` in your workspace in one tree, highlighted in the editor. Docstrings and TODOs: the two things that drift when code changes.
 
+**[Doxquill – Doxygen Documentation Generator for C/C++](https://marketplace.visualstudio.com/items?itemName=sukyo.doxquill)** — the same idea for C, C++ and CUDA: type `/**` and press Enter; a maintained, doxdocgen-compatible successor.
+
 ## License
 
 MIT
