@@ -94,6 +94,48 @@ async function run() {
     assert.ok(text.includes('def b():\n    """_summary_"""\n    pass'), text);
   });
 
+  await check('free sync: lightbulb appears and renamed/added args update in place', async () => {
+    const ed = await openPy('def load(src, strict=False):\n    """Load it.\n\n    Args:\n        path: Where the file lives.\n    """\n    return src\n');
+    const actions = await vscode.commands.executeCommand('vscode.executeCodeActionProvider', ed.document.uri, new vscode.Range(0, 0, 0, 0));
+    const fix = actions.find((a) => a.title.includes('Docquill'));
+    assert.ok(fix, 'code action missing');
+    await vscode.commands.executeCommand(fix.command.command, ...fix.command.arguments);
+    await sleep(300);
+    assert.equal(ed.document.getText(), 'def load(src, strict=False):\n    """Load it.\n\n    Args:\n        src: Where the file lives.\n        strict: _description_. Defaults to False.\n    """\n    return src\n');
+    const after = await vscode.commands.executeCommand('vscode.executeCodeActionProvider', ed.document.uri, new vscode.Range(0, 0, 0, 0));
+    assert.ok(!after.some((a) => a.title.includes('Docquill')), 'lightbulb should disappear once in sync');
+  });
+
+  await check('removed arg: "ask" keeps the entry when the user picks Keep, removes on Remove', async () => {
+    const src = 'def f(a):\n    """F.\n\n    Args:\n        a: Alpha.\n        gone: Old.\n    """\n';
+    const orig = vscode.window.showWarningMessage;
+    try {
+      let ed = await openPy(src);
+      vscode.window.showWarningMessage = async (_m, ...items) => items[1];
+      await vscode.commands.executeCommand('docquill.syncDocstring', 0);
+      await sleep(200);
+      assert.equal(ed.document.getText(), src, 'Keep leaves text alone');
+      ed = await openPy(src);
+      vscode.window.showWarningMessage = async (_m, ...items) => items[0];
+      await vscode.commands.executeCommand('docquill.syncDocstring', 0);
+      await sleep(200);
+      assert.equal(ed.document.getText(), 'def f(a):\n    """F.\n\n    Args:\n        a: Alpha.\n    """\n');
+    } finally { vscode.window.showWarningMessage = orig; }
+  });
+
+  await check('Pro sync whole file + omitTypes + class __init__', async () => {
+    const c = vscode.workspace.getConfiguration('docquill');
+    await c.update('omitTypesWhenHinted', true, vscode.ConfigurationTarget.Global);
+    try {
+      const ed = await openPy('class Repo:\n    """Repo.\n\n    Args:\n        url: Remote.\n    """\n\n    def __init__(self, url: str, branch: str = "main"):\n        self.url = url\n\n\ndef g(x: int, y: int):\n    """G.\n\n    Args:\n        x: Ex.\n    """\n');
+      await vscode.commands.executeCommand('docquill.syncFile');
+      await sleep(300);
+      const text = ed.document.getText();
+      assert.ok(text.includes('        url: Remote.\n        branch: _description_. Defaults to "main".\n'), text);
+      assert.ok(text.includes('        x: Ex.\n        y: _description_\n'), text);
+    } finally { await c.update('omitTypesWhenHinted', undefined, vscode.ConfigurationTarget.Global); }
+  });
+
   console.log('\n' + results.join('\n') + '\n');
   if (results.some((r) => r.startsWith('FAIL'))) throw new Error('some tests failed');
 }

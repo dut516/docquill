@@ -1,12 +1,14 @@
 // Docquill: Python docstrings in Google, NumPy or Sphinx style.
 // Free: instant template docstrings (no AI, no network). Pro: AI fill with your own key or local Ollama,
-// fill a whole file, and a workspace report of missing docstrings.
+// fill or update a whole file, and a workspace report of missing and out-of-date docstrings.
+// Free also updates an existing docstring when the signature changes (never deletes your text).
 'use strict';
 
 const vscode = require('vscode');
 const parse = require('./parse');
 const format = require('./format');
 const ai = require('./ai');
+const sync = require('./sync');
 const { makeLicense, isConfigured } = require('./license');
 const { BUY_URL, PRICE_LABEL } = require('./config');
 
@@ -23,6 +25,8 @@ function cfg() {
     model: c.get('ai.anthropicModel', 'claude-opus-5-5'),
     ollamaUrl: c.get('ai.ollamaUrl', 'http://localhost:11434'),
     ollamaModel: c.get('ai.ollamaModel', 'llama3.1'),
+    omitTypes: c.get('omitTypesWhenHinted', false),
+    removeStale: c.get('sync.removeStaleEntries', 'ask'),
   };
 }
 
@@ -41,7 +45,7 @@ function pythonEditor() {
 
 function locate(ed) {
   const lines = linesOf(ed.document);
-  const sig = parse.findSignature(lines, ed.selection.active.line);
+  const sig = parse.enrich(lines, parse.findSignature(lines, ed.selection.active.line));
   if (!sig) {
     vscode.window.showInformationMessage(t('Put the cursor on a def or class line (or the line right below it).'));
     return null;
@@ -80,14 +84,11 @@ async function generateTemplate() {
   const found = locate(ed);
   if (!found) return;
   const { lines, sig } = found;
-  if (parse.hasDocstring(lines, sig)) {
-    vscode.window.showInformationMessage(t('This function already has a docstring.'));
-    return;
-  }
+  if (parse.hasDocstring(lines, sig)) return syncDocstring(sig.startLine);
   const c = cfg();
   const body = sig.kind === 'def' ? parse.analyzeBody(lines, sig) : { raises: [], yields: false, returnsValue: false };
   const ind = parse.bodyIndent(lines, sig, unitOf(ed));
-  const doc = format.build(sig, body, { style: c.style, snippet: true, quote: c.quote });
+  const doc = format.build(sig, body, { style: c.style, snippet: true, quote: c.quote, omitTypes: c.omitTypes });
   const { pos, prefix, suffix } = insertPoint(ed.document, sig);
   const text = prefix + format.indent(doc, ind) + suffix;
   await ed.insertSnippet(new vscode.SnippetString(text), pos, { undoStopBefore: true, undoStopAfter: true, keepWhitespace: true });
@@ -107,11 +108,11 @@ const completionProvider = {
     const m = /^(\s*)([rRuUbB]?)("""|''')("""|''')?\s*$/.exec(lineText);
     if (!m) return undefined;
     const lines = linesOf(doc);
-    const sig = parse.findSignature(lines, position.line);
+    const sig = parse.enrich(lines, parse.findSignature(lines, position.line));
     if (!sig || sig.endLine >= position.line) return undefined;
     for (let i = sig.endLine + 1; i < position.line; i++) if (lines[i].trim()) return undefined;
     const body = sig.kind === 'def' ? parse.analyzeBody(lines, { ...sig }) : { raises: [], yields: false, returnsValue: false };
-    const built = format.build(sig, body, { style: c.style, snippet: true, quote: m[3] });
+    const built = format.build(sig, body, { style: c.style, snippet: true, quote: m[3], omitTypes: c.omitTypes });
     const item = new vscode.CompletionItem(t('Generate docstring (Docquill)'), vscode.CompletionItemKind.Snippet);
     // Indent ourselves (keepWhitespace) so blank lines stay empty instead of getting trailing spaces.
     item.insertText = new vscode.SnippetString(m[2] + built.map((l, i) => (i === 0 || !l ? l : m[1] + l)).join('\n'));
@@ -130,7 +131,7 @@ async function requirePro(license) {
   const buy = t('Get Pro ({0}, one-time)', PRICE_LABEL);
   const enter = t('Enter license key');
   const pick = await vscode.window.showInformationMessage(
-    t('This is a Docquill Pro feature: AI docstrings with your own key or a local model, fill a whole file, and a workspace report.'),
+    t('This is a Docquill Pro feature: AI docstrings with your own key or a local model, fill or update a whole file, and a workspace report.'),
     ...(isConfigured() ? [buy] : []),
     enter,
   );
@@ -145,7 +146,7 @@ async function aiDocstring(context, lines, sig, style) {
   const range = parse.bodyRange(lines, sig);
   const source = lines.slice(sig.startLine, Math.max(range.end, sig.endLine) + 1).join('\n');
   const body = sig.kind === 'def' ? parse.analyzeBody(lines, sig) : { raises: [], yields: false, returnsValue: false };
-  const skeleton = format.build(sig, body, { style, snippet: false, quote: c.quote }).join('\n');
+  const skeleton = format.build(sig, body, { style, snippet: false, quote: c.quote, omitTypes: c.omitTypes }).join('\n');
   if (c.provider === 'ollama') {
     return ai.viaOllama({ url: c.ollamaUrl, model: c.ollamaModel, source, style, skeleton });
   }
@@ -210,7 +211,8 @@ async function generateAI(context, license) {
 async function fillFile(context, license) {
   const ed = pythonEditor();
   if (!ed || !(await requirePro(license))) return;
-  const missing = parse.listMissing(linesOf(ed.document));
+  const all = linesOf(ed.document);
+  const missing = parse.listMissing(all).map((sg) => parse.enrich(all, sg));
   if (!missing.length) { vscode.window.showInformationMessage(t('Every function in this file already has a docstring.')); return; }
   const tpl = t('Templates ({0} functions, instant)', missing.length);
   const withAi = t('AI ({0} functions, sends each to your provider)', missing.length);
@@ -222,7 +224,7 @@ async function fillFile(context, license) {
     await ed.edit((e) => {
       for (const sig of missing) {
         const body = sig.kind === 'def' ? parse.analyzeBody(lines, sig) : { raises: [], yields: false, returnsValue: false };
-        const doc = format.build(sig, body, { style: c.style, snippet: false, quote: c.quote });
+        const doc = format.build(sig, body, { style: c.style, snippet: false, quote: c.quote, omitTypes: c.omitTypes });
         const { pos, prefix, suffix } = insertPoint(ed.document, sig);
         e.insert(pos, prefix + format.indent(doc, parse.bodyIndent(lines, sig, unitOf(ed))) + suffix);
       }
@@ -236,7 +238,7 @@ async function fillFile(context, license) {
       if (token.isCancellationRequested) break;
       progress.report({ message: `${s.name} (${done + failed + 1}/${missing.length})` });
       const lines = linesOf(ed.document);
-      const sig = parse.findSignature(lines, s.startLine);
+      const sig = parse.enrich(lines, parse.findSignature(lines, s.startLine));
       if (!sig || parse.hasDocstring(lines, sig)) continue;
       try {
         const doc = await aiDocstring(context, lines, sig, c.style);
@@ -252,25 +254,118 @@ async function fillFile(context, license) {
   vscode.window.showInformationMessage(t('Docquill: {0} docstrings written, {1} failed.', done, failed));
 }
 
-// ---------- report (count free, list Pro) ----------
+// ---------- sync existing docstrings ----------
+const DEF_OR_CLASS = /^\s*(async\s+def|def|class)\s/;
+
+function replaceBlock(e, doc, r) {
+  const end = doc.lineAt(r.end).range.end;
+  e.replace(new vscode.Range(r.start, 0, end.line, end.character), r.lines.join('\n'));
+}
+
+function summarize(r) {
+  const parts = [];
+  if (r.added.length) parts.push(t('added {0}', r.added.join(', ')));
+  if (r.renamed.length) parts.push(t('renamed {0}', r.renamed.map(([a, b]) => `${a} → ${b}`).join(', ')));
+  if (r.removed.length) parts.push(t('removed {0}', r.removed.join(', ')));
+  if (r.typeUpdates) parts.push(t('{0} type(s) refreshed', r.typeUpdates));
+  return parts.join(' · ');
+}
+
+// Every def/class in the file whose docstring has a parameter section that no longer matches.
+function staleSigs(lines, c) {
+  const out = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (!DEF_OR_CLASS.test(lines[i])) continue;
+    const sig = parse.enrich(lines, parse.findSignature(lines, i));
+    if (sig && sig.startLine === i && sync.isStale(lines, sig, { style: c.style, omitTypes: c.omitTypes })) out.push(sig);
+  }
+  return out;
+}
+
+// Free: update the docstring of the function under the cursor (or at a given line).
+async function syncDocstring(line) {
+  const ed = pythonEditor();
+  if (!ed) return;
+  const lines = linesOf(ed.document);
+  const at = typeof line === 'number' ? line : ed.selection.active.line;
+  const sig = parse.enrich(lines, parse.findSignature(lines, at));
+  if (!sig) { vscode.window.showInformationMessage(t('Put the cursor on a def or class line (or the line right below it).')); return; }
+  const c = cfg();
+  const opts = { style: c.style, omitTypes: c.omitTypes, removeStale: c.removeStale === 'always' };
+  let r = sync.syncDocstring(lines, sig, opts);
+  if (!r) {
+    if (parse.hasDocstring(lines, sig)) { vscode.window.showInformationMessage(t('This function already has a docstring.')); return; }
+    return generateTemplate();
+  }
+  if (r.removed.length && c.removeStale === 'ask') {
+    const remove = t('Remove');
+    const keep = t('Keep');
+    const pick = await vscode.window.showWarningMessage(
+      t('{0} is documented but no longer in the signature. Remove its entry? Your other text is kept either way.', r.removed.join(', ')), remove, keep);
+    if (pick === remove) r = sync.syncDocstring(lines, sig, { ...opts, removeStale: true });
+  }
+  if (!r.changed) { vscode.window.showInformationMessage(t('This docstring already matches the signature.')); return; }
+  await ed.edit((e) => replaceBlock(e, ed.document, r));
+  const s = summarize(r);
+  vscode.window.setStatusBarMessage(s ? t('Docquill: docstring updated — {0}', s) : t('Docquill: docstring updated'), 6000);
+}
+
+// Pro: update every out-of-date docstring in the file. Entries for removed parameters follow the setting ("ask" keeps them).
+async function syncFile(license) {
+  const ed = pythonEditor();
+  if (!ed || !(await requirePro(license))) return;
+  const c = cfg();
+  const lines = linesOf(ed.document);
+  const results = staleSigs(lines, c)
+    .map((sig) => sync.syncDocstring(lines, sig, { style: c.style, omitTypes: c.omitTypes, removeStale: c.removeStale === 'always' }))
+    .filter((r) => r && r.changed);
+  if (!results.length) { vscode.window.showInformationMessage(t('Every documented parameter in this file matches its signature.')); return; }
+  await ed.edit((e) => { for (const r of results) replaceBlock(e, ed.document, r); });
+  const kept = c.removeStale === 'always' ? 0 : results.reduce((n, r) => n + r.removed.length, 0);
+  vscode.window.showInformationMessage(t('Docquill: {0} docstrings updated.', results.length) + (kept ? ' ' + t('{0} entries for removed parameters were kept. Check them.', kept) : ''));
+}
+
+// Lightbulb on functions whose documented parameters drifted from the signature.
+const codeActions = {
+  provideCodeActions(doc, range) {
+    const lines = linesOf(doc);
+    const sig = parse.enrich(lines, parse.findSignature(lines, range.start.line));
+    if (!sig) return [];
+    const c = cfg();
+    if (!sync.isStale(lines, sig, { style: c.style, omitTypes: c.omitTypes })) return [];
+    const a = new vscode.CodeAction(t('Update docstring to match the signature (Docquill)'), vscode.CodeActionKind.QuickFix);
+    a.command = { command: 'docquill.syncDocstring', title: a.title, arguments: [sig.startLine] };
+    a.isPreferred = true;
+    return [a];
+  },
+};
+
+// ---------- report (counts free, list Pro) ----------
 async function report(license) {
   const files = await vscode.workspace.findFiles('**/*.py', '{**/node_modules/**,**/.venv/**,**/venv/**,**/site-packages/**,**/.git/**,**/__pycache__/**}', 5000);
+  const c = cfg();
   const rows = [];
+  const stale = [];
   for (const uri of files) {
     const bytes = await vscode.workspace.fs.readFile(uri);
     const lines = Buffer.from(bytes).toString('utf8').split(/\r?\n/);
     for (const sig of parse.listMissing(lines)) rows.push({ uri, line: sig.startLine, name: sig.name });
+    for (const sig of staleSigs(lines, c)) stale.push({ uri, line: sig.startLine, name: sig.name });
   }
   const pro = await license.isPro();
   const out = vscode.window.createOutputChannel('Docquill');
+  const where = (r) => `${vscode.workspace.asRelativePath(r.uri)}:${r.line + 1}  ${r.name}`;
   out.clear();
   out.appendLine(t('{0} functions/classes without docstrings in {1} Python files.', rows.length, files.length));
+  out.appendLine(t('{0} docstrings whose parameters no longer match the code (often after AI or refactoring edits).', stale.length));
   if (pro) {
-    for (const r of rows) out.appendLine(`${vscode.workspace.asRelativePath(r.uri)}:${r.line + 1}  ${r.name}`);
-  } else if (rows.length) {
-    out.appendLine(t('Docquill Pro lists every location and can fill them with templates or AI.'));
+    if (rows.length) { out.appendLine(''); out.appendLine(t('Missing:')); rows.forEach((r) => out.appendLine(where(r))); }
+    if (stale.length) { out.appendLine(''); out.appendLine(t('Out of date:')); stale.forEach((r) => out.appendLine(where(r))); }
+  } else if (rows.length || stale.length) {
+    out.appendLine(t('Docquill Pro lists every location and can fill or update a whole file at once.'));
   }
   out.show(true);
+  return { missing: rows.length, stale: stale.length };
 }
 
 // ---------- activation ----------
@@ -282,6 +377,8 @@ function activate(context) {
   reg('docquill.generateAI', () => generateAI(context, license));
   reg('docquill.fillFile', () => fillFile(context, license));
   reg('docquill.report', () => report(license));
+  reg('docquill.syncDocstring', (line) => syncDocstring(line));
+  reg('docquill.syncFile', () => syncFile(license));
   reg('docquill.setApiKey', async () => {
     const key = await vscode.window.showInputBox({ prompt: t('Anthropic API key (stored in VS Code secret storage on this machine)'), password: true, ignoreFocusOut: true });
     if (key) { await context.secrets.store(SECRET, key.trim()); vscode.window.showInformationMessage(t('API key saved.')); }
@@ -302,6 +399,7 @@ function activate(context) {
   reg('docquill.buyPro', () => vscode.env.openExternal(vscode.Uri.parse(BUY_URL)));
 
   context.subscriptions.push(vscode.languages.registerCompletionItemProvider({ language: 'python' }, completionProvider, '"', "'"));
+  context.subscriptions.push(vscode.languages.registerCodeActionsProvider({ language: 'python' }, codeActions, { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }));
   // Exposed for the integration tests.
   return { _test: { license, state: context.globalState } };
 }

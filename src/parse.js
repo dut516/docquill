@@ -168,4 +168,46 @@ function listMissing(lines) {
   return out;
 }
 
-module.exports = { findSignature, analyzeBody, hasDocstring, bodyIndent, bodyRange, listMissing, splitTopLevel, parseParam };
+// For a class: @dataclass fields become "Attributes"; otherwise __init__ parameters become "Args".
+function classInfo(lines, sig) {
+  let dataclass = false;
+  for (let k = sig.startLine - 1; k >= 0; k--) {
+    const tx = lines[k].trim();
+    if (!tx.startsWith('@')) break;
+    if (/^@(?:\w+\.)*dataclass\b/.test(tx)) dataclass = true;
+  }
+  const ind = bodyIndent(lines, sig).length;
+  const { end } = bodyRange(lines, sig);
+  if (dataclass) {
+    const params = [];
+    let inDoc = null;
+    for (let i = sig.endLine + 1; i <= end && i < lines.length; i++) {
+      const l = lines[i];
+      const tx = l.trim();
+      if (inDoc) { if (tx.includes(inDoc)) inDoc = null; continue; }
+      const q = /^[rRuUbB]?("""|''')/.exec(tx);
+      if (q) { if (!tx.slice(tx.indexOf(q[1]) + 3).includes(q[1])) inDoc = q[1]; continue; }
+      if (!tx || tx.startsWith('#') || indentOf(l).length !== ind) continue;
+      const m = /^([A-Za-z_]\w*)\s*:\s*([^=#]+?)\s*(?:=\s*([^#]+?))?\s*(?:#.*)?$/.exec(tx);
+      if (!m || /\bClassVar\b/.test(m[2])) continue;
+      const def = m[3] && !/\bfield\s*\(/.test(m[3]) ? m[3].trim() : null;
+      params.push({ name: m[1], type: m[2].trim(), default: def, kind: 'normal' });
+    }
+    return { params, paramSection: 'Attributes' };
+  }
+  for (let i = sig.endLine + 1; i <= end && i < lines.length; i++) {
+    if (indentOf(lines[i]).length === ind && /^\s*(async\s+)?def\s+__init__\s*\(/.test(lines[i])) {
+      const init = findSignature(lines, i);
+      if (init) return { params: init.params, paramSection: 'Args' };
+    }
+  }
+  return { params: [], paramSection: 'Args' };
+}
+
+// Signature ready for formatting/syncing: classes get their __init__ args or dataclass fields.
+function enrich(lines, sig) {
+  if (!sig || sig.kind !== 'class') return sig;
+  return { ...sig, ...classInfo(lines, sig) };
+}
+
+module.exports = { findSignature, analyzeBody, hasDocstring, bodyIndent, bodyRange, listMissing, splitTopLevel, parseParam, classInfo, enrich };

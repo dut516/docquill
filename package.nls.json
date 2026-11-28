@@ -1,10 +1,10 @@
 {
   "displayName": "Docquill – Python Docstring Generator (Google, NumPy, Sphinx) + AI",
-  "description": "Type \"\"\" under a def to get a Google, NumPy or Sphinx docstring with your arguments, types, defaults, returns and raises filled in. Optional AI fill with your own key or a local model.",
+  "description": "Type \"\"\" under a def to get a Google, NumPy or Sphinx docstring with your arguments, types, defaults, returns and raises filled in. Keeps existing docstrings in sync when you add, rename or reorder arguments. Optional AI fill with your own key or a local model.",
   "cmd.generate": "Generate Docstring",
   "cmd.generateAI": "Generate Docstring with AI (Pro)",
   "cmd.fillFile": "Fill Missing Docstrings in File (Pro)",
-  "cmd.report": "Report Functions Without Docstrings",
+  "cmd.report": "Report Missing and Out-of-Date Docstrings",
   "cmd.setApiKey": "Set Anthropic API Key",
   "cmd.clearApiKey": "Remove Anthropic API Key",
   "cmd.enterLicense": "Enter Pro License Key",
@@ -16,5 +16,9 @@
   "cfg.provider": "AI provider for Pro features. \"anthropic\" uses your own API key; \"ollama\" uses a model running on your machine.",
   "cfg.model": "Anthropic model id used for AI docstrings.",
   "cfg.ollamaUrl": "Ollama server address.",
-  "cfg.ollamaModel": "Ollama model name."
+  "cfg.ollamaModel": "Ollama model name.",
+  "cmd.syncDocstring": "Update Docstring to Match Signature",
+  "cmd.syncFile": "Update All Out-of-Date Docstrings in File (Pro)",
+  "cfg.omitTypes": "Leave types out of the docstring when the signature already has type hints.",
+  "cfg.removeStale": "When a documented parameter is no longer in the signature: \"ask\" before removing its entry, remove it \"always\", or \"never\" remove it."
 }

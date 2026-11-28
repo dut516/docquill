@@ -4,7 +4,7 @@
   "cmd.generate": "독스트링 생성",
   "cmd.generateAI": "AI로 독스트링 생성 (Pro)",
   "cmd.fillFile": "이 파일의 빠진 독스트링 채우기 (Pro)",
-  "cmd.report": "독스트링 없는 함수 보고서",
+  "cmd.report": "없거나 낡은 독스트링 보고서",
   "cmd.setApiKey": "Anthropic API 키 설정",
   "cmd.clearApiKey": "Anthropic API 키 삭제",
   "cmd.enterLicense": "Pro 라이선스 키 입력",
@@ -16,5 +16,9 @@
   "cfg.provider": "Pro 기능의 AI 제공자. \"anthropic\"은 내 API 키를, \"ollama\"는 내 컴퓨터에서 돌아가는 모델을 씁니다.",
   "cfg.model": "AI 독스트링에 쓸 Anthropic 모델 ID.",
   "cfg.ollamaUrl": "Ollama 서버 주소.",
-  "cfg.ollamaModel": "Ollama 모델 이름."
+  "cfg.ollamaModel": "Ollama 모델 이름.",
+  "cmd.syncDocstring": "독스트링을 시그니처에 맞게 고치기",
+  "cmd.syncFile": "파일의 낡은 독스트링 모두 고치기 (Pro)",
+  "cfg.omitTypes": "시그니처에 타입 힌트가 있으면 독스트링에서 타입을 뺍니다.",
+  "cfg.removeStale": "시그니처에서 사라진 인자의 설명: \"ask\"는 지우기 전에 묻고, \"always\"는 항상 지우고, \"never\"는 지우지 않습니다."
 }

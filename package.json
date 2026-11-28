@@ -2,7 +2,7 @@
   "name": "docquill",
   "displayName": "%displayName%",
   "description": "%description%",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "sukyo",
   "license": "MIT",
   "icon": "images/icon.png",
@@ -31,7 +31,9 @@
     "numpy",
     "sphinx",
     "documentation",
-    "ai"
+    "ai",
+    "docstring sync",
+    "update docstring"
   ],
   "main": "./dist/extension.js",
   "l10n": "./l10n",
@@ -53,6 +55,16 @@
       {
         "command": "docquill.fillFile",
         "title": "%cmd.fillFile%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.syncDocstring",
+        "title": "%cmd.syncDocstring%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.syncFile",
+        "title": "%cmd.syncFile%",
         "category": "Docquill"
       },
       {
@@ -98,6 +110,12 @@
         "key": "ctrl+alt+shift+d",
         "mac": "cmd+alt+shift+d",
         "when": "editorTextFocus && editorLangId == python"
+      },
+      {
+        "command": "docquill.syncDocstring",
+        "key": "ctrl+alt+u",
+        "mac": "cmd+alt+u",
+        "when": "editorTextFocus && editorLangId == python"
       }
     ],
     "menus": {
@@ -111,6 +129,11 @@
           "command": "docquill.generateAI",
           "when": "editorLangId == python",
           "group": "1_modification@91"
+        },
+        {
+          "command": "docquill.syncDocstring",
+          "when": "editorLangId == python",
+          "group": "1_modification@92"
         }
       ]
     },
@@ -164,12 +187,27 @@
           "type": "string",
           "default": "llama3.1",
           "description": "%cfg.ollamaModel%"
+        },
+        "docquill.omitTypesWhenHinted": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.omitTypes%"
+        },
+        "docquill.sync.removeStaleEntries": {
+          "type": "string",
+          "enum": [
+            "ask",
+            "always",
+            "never"
+          ],
+          "default": "ask",
+          "description": "%cfg.removeStale%"
         }
       }
     }
   },
   "scripts": {
-    "test": "node --test tests/unit.test.js",
+    "test": "node --test tests/unit.test.js tests/sync.test.js",
     "test:vscode": "npm run build && node tests/run-vscode.js",
     "package": "vsce package",
     "build": "esbuild src/extension.js --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=dist/extension.js --minify --legal-comments=external",
