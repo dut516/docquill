@@ -1,0 +1,20 @@
+{
+  "displayName": "Docquill – Python Docstring Generator (Google, NumPy, Sphinx) + AI",
+  "description": "Type \"\"\" under a def to get a Google, NumPy or Sphinx docstring with your arguments, types, defaults, returns and raises filled in. Optional AI fill with your own key or a local model.",
+  "cmd.generate": "Generate Docstring",
+  "cmd.generateAI": "Generate Docstring with AI (Pro)",
+  "cmd.fillFile": "Fill Missing Docstrings in File (Pro)",
+  "cmd.report": "Report Functions Without Docstrings",
+  "cmd.setApiKey": "Set Anthropic API Key",
+  "cmd.clearApiKey": "Remove Anthropic API Key",
+  "cmd.enterLicense": "Enter Pro License Key",
+  "cmd.removeLicense": "Remove Pro License Key",
+  "cmd.buyPro": "Get Docquill Pro",
+  "cfg.style": "Docstring style.",
+  "cfg.quote": "Quote characters for new docstrings.",
+  "cfg.onQuotes": "Offer \"Generate docstring\" when you type triple quotes under a def or class.",
+  "cfg.provider": "AI provider for Pro features. \"anthropic\" uses your own API key; \"ollama\" uses a model running on your machine.",
+  "cfg.model": "Anthropic model id used for AI docstrings.",
+  "cfg.ollamaUrl": "Ollama server address.",
+  "cfg.ollamaModel": "Ollama model name."
+}

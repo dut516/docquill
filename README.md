@@ -1,0 +1,47 @@
+# Docquill – Python Docstring Generator
+
+Type `"""` under a `def` or `class` and press **Enter** — Docquill writes the docstring skeleton for you, with arguments, types, defaults, return value, yields and raised exceptions already filled in. **Google, NumPy and Sphinx** styles.
+
+![Docquill demo](images/demo.png)
+
+## Free
+
+- **Triple quotes → docstring.** Type `"""` on the line under a function and pick *Generate docstring (Docquill)*.
+- **Command / shortcut.** `Ctrl+Alt+D` (`Cmd+Alt+D` on macOS) or right-click → *Generate Docstring* with the cursor on a `def`.
+- Reads multi-line signatures, type hints (`dict[str, int]`, `Optional[...]`), defaults, `*args` / `**kwargs`, `async def`, `self` / `cls`, `raise` statements and generators.
+- Tab through the placeholders (`_summary_`, `_description_`) to fill them in.
+- **Report.** *Docquill: Report Functions Without Docstrings* counts what is missing in your workspace.
+- No account, no network, nothing leaves your machine.
+
+## Pro (one-time $9)
+
+- **AI docstrings with your own key.** `Ctrl+Alt+Shift+D` asks an AI to fill in the summary and every description from the function's actual code, keeping your chosen style. Use your **Anthropic API key** (stored in VS Code's secret storage) or a **local model through Ollama** — then your code never leaves your computer.
+- **Fill a whole file.** Add every missing docstring in the current file at once — as instant templates or with AI.
+- **Full report.** List every function and class without a docstring, with file and line.
+
+Get Pro from the command palette: **Docquill: Get Docquill Pro**, then **Docquill: Enter Pro License Key**.
+
+## Settings
+
+| Setting | Default | |
+|---|---|---|
+| `docquill.style` | `google` | `google`, `numpy` or `sphinx` |
+| `docquill.quoteStyle` | `"""` | or `'''` |
+| `docquill.generateOnTripleQuotes` | `true` | offer the docstring when you type triple quotes |
+| `docquill.ai.provider` | `anthropic` | or `ollama` |
+| `docquill.ai.anthropicModel` | `claude-opus-5-5` | any Anthropic model id |
+| `docquill.ai.ollamaUrl` / `docquill.ai.ollamaModel` | `http://localhost:11434` / `llama3.1` | |
+
+## Privacy
+
+Free features run entirely inside VS Code. Pro sends the source of the selected function **only** to the AI provider you configured, and only when you run an AI command. The license key is checked with Polar (our payment provider) about once a week. No telemetry.
+
+## Works in
+
+VS Code, Cursor, Windsurf, VSCodium and other editors that use the VS Code extension API (via the VS Code Marketplace or Open VSX).
+
+Korean UI is included (한국어 메뉴 지원).
+
+## License
+
+MIT

@@ -1,0 +1,186 @@
+{
+  "name": "docquill",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "0.1.0",
+  "publisher": "sukyo",
+  "license": "MIT",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dut516/docquill"
+  },
+  "homepage": "https://github.com/dut516/docquill#readme",
+  "bugs": {
+    "url": "https://github.com/dut516/docquill/issues"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Snippets",
+    "Programming Languages",
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "python",
+    "docstring",
+    "docstring generator",
+    "google style",
+    "numpy",
+    "sphinx",
+    "documentation",
+    "ai"
+  ],
+  "main": "./dist/extension.js",
+  "l10n": "./l10n",
+  "activationEvents": [
+    "onLanguage:python"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "docquill.generate",
+        "title": "%cmd.generate%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.generateAI",
+        "title": "%cmd.generateAI%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.fillFile",
+        "title": "%cmd.fillFile%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.report",
+        "title": "%cmd.report%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.setApiKey",
+        "title": "%cmd.setApiKey%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.clearApiKey",
+        "title": "%cmd.clearApiKey%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.enterLicense",
+        "title": "%cmd.enterLicense%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.removeLicense",
+        "title": "%cmd.removeLicense%",
+        "category": "Docquill"
+      },
+      {
+        "command": "docquill.buyPro",
+        "title": "%cmd.buyPro%",
+        "category": "Docquill"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "docquill.generate",
+        "key": "ctrl+alt+d",
+        "mac": "cmd+alt+d",
+        "when": "editorTextFocus && editorLangId == python"
+      },
+      {
+        "command": "docquill.generateAI",
+        "key": "ctrl+alt+shift+d",
+        "mac": "cmd+alt+shift+d",
+        "when": "editorTextFocus && editorLangId == python"
+      }
+    ],
+    "menus": {
+      "editor/context": [
+        {
+          "command": "docquill.generate",
+          "when": "editorLangId == python",
+          "group": "1_modification@90"
+        },
+        {
+          "command": "docquill.generateAI",
+          "when": "editorLangId == python",
+          "group": "1_modification@91"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Docquill",
+      "properties": {
+        "docquill.style": {
+          "type": "string",
+          "enum": [
+            "google",
+            "numpy",
+            "sphinx"
+          ],
+          "default": "google",
+          "description": "%cfg.style%"
+        },
+        "docquill.quoteStyle": {
+          "type": "string",
+          "enum": [
+            "\"\"\"",
+            "'''"
+          ],
+          "default": "\"\"\"",
+          "description": "%cfg.quote%"
+        },
+        "docquill.generateOnTripleQuotes": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.onQuotes%"
+        },
+        "docquill.ai.provider": {
+          "type": "string",
+          "enum": [
+            "anthropic",
+            "ollama"
+          ],
+          "default": "anthropic",
+          "description": "%cfg.provider%"
+        },
+        "docquill.ai.anthropicModel": {
+          "type": "string",
+          "default": "claude-opus-5-5",
+          "description": "%cfg.model%"
+        },
+        "docquill.ai.ollamaUrl": {
+          "type": "string",
+          "default": "http://localhost:11434",
+          "description": "%cfg.ollamaUrl%"
+        },
+        "docquill.ai.ollamaModel": {
+          "type": "string",
+          "default": "llama3.1",
+          "description": "%cfg.ollamaModel%"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node --test tests/unit.test.js",
+    "test:vscode": "npm run build && node tests/run-vscode.js",
+    "package": "vsce package",
+    "build": "esbuild src/extension.js --bundle --platform=node --target=node18 --format=cjs --external:vscode --outfile=dist/extension.js --minify --legal-comments=external",
+    "vscode:prepublish": "npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.14.0"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "^0.25.12"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "displayName": "Docquill – 파이썬 독스트링 생성기 (Google, NumPy, Sphinx) + AI",
+  "description": "def 아래에서 \"\"\"를 입력하면 인자·타입·기본값·반환·예외가 채워진 Google, NumPy, Sphinx 형식 독스트링을 만듭니다. 내 API 키나 로컬 모델로 AI 설명 채우기도 가능합니다.",
+  "cmd.generate": "독스트링 생성",
+  "cmd.generateAI": "AI로 독스트링 생성 (Pro)",
+  "cmd.fillFile": "이 파일의 빠진 독스트링 채우기 (Pro)",
+  "cmd.report": "독스트링 없는 함수 보고서",
+  "cmd.setApiKey": "Anthropic API 키 설정",
+  "cmd.clearApiKey": "Anthropic API 키 삭제",
+  "cmd.enterLicense": "Pro 라이선스 키 입력",
+  "cmd.removeLicense": "Pro 라이선스 키 삭제",
+  "cmd.buyPro": "Docquill Pro 구매",
+  "cfg.style": "독스트링 형식.",
+  "cfg.quote": "새 독스트링에 쓸 따옴표.",
+  "cfg.onQuotes": "def·class 아래에서 따옴표 세 개를 입력하면 \"독스트링 생성\"을 제안합니다.",
+  "cfg.provider": "Pro 기능의 AI 제공자. \"anthropic\"은 내 API 키를, \"ollama\"는 내 컴퓨터에서 돌아가는 모델을 씁니다.",
+  "cfg.model": "AI 독스트링에 쓸 Anthropic 모델 ID.",
+  "cfg.ollamaUrl": "Ollama 서버 주소.",
+  "cfg.ollamaModel": "Ollama 모델 이름."
+}
